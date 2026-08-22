@@ -1,0 +1,1285 @@
+<!DOCTYPE html>
+<html lang="el">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>Κουίζ-Τζένγκα · Εκπαιδευτικό Παιχνίδι</title>
+<style>
+  @font-face {
+    font-family: 'Fredoka';
+    src: local('Fredoka');
+    font-weight: 400 700;
+  }
+
+  :root{
+    --paper:#f6efe4;
+    --paper-2:#efe4d3;
+    --terracotta:#c96a4b;
+    --terracotta-dark:#a8523a;
+    --pink:#e3aeb0;
+    --blue:#a7c4d1;
+    --green:#8fa878;
+    --ink:#4a3f36;
+    --ink-soft:#6b5d4f;
+    --line:#d8c9b3;
+    --focus:#2f6f8f;
+    --radius:18px;
+    --font-body:'Fredoka', 'Verdana', sans-serif;
+    --font-scale:1;
+    --line-scale:1.5;
+  }
+
+  *{ box-sizing:border-box; }
+
+  html{ -webkit-text-size-adjust:100%; }
+
+  body{
+    margin:0;
+    min-height:100vh;
+    font-family:var(--font-body);
+    background-color:var(--paper);
+    background-image:
+      radial-gradient(ellipse at 10% 0%, rgba(227,174,176,0.28), transparent 55%),
+      radial-gradient(ellipse at 90% 100%, rgba(167,196,209,0.28), transparent 55%);
+    background-size: cover;
+    background-position:center;
+    background-attachment:fixed;
+    color:var(--ink);
+    font-size:calc(16px * var(--font-scale));
+    line-height:var(--line-scale);
+    padding:0 0 40px 0;
+    transition:background-image .4s ease;
+  }
+
+  #bgUnderlay{
+    position:fixed; inset:0; z-index:-1;
+    background-size:cover; background-position:center;
+    opacity:.9;
+  }
+
+  h1,h2,h3{ font-family:var(--font-body); margin:0 0 .4em 0; color:var(--terracotta-dark); }
+  p{ margin:0 0 .8em 0; }
+
+  button, input, select, textarea{ font-family:inherit; font-size:inherit; color:inherit; }
+
+  button{
+    cursor:pointer;
+    border:2px solid var(--terracotta);
+    background:#fff8ef;
+    color:var(--terracotta-dark);
+    border-radius:12px;
+    padding:.6em 1.1em;
+    min-height:44px;
+    min-width:44px;
+    touch-action:manipulation;
+    font-weight:600;
+    transition:transform .15s ease, background .15s ease;
+  }
+  button:hover{ background:var(--terracotta); color:#fff8ef; }
+  button:active{ transform:scale(.96); }
+  button:disabled{ opacity:.45; cursor:not-allowed; transform:none; }
+
+  button.primary{ background:var(--terracotta); color:#fff8ef; }
+  button.primary:hover{ background:var(--terracotta-dark); }
+  button.ghost{ background:transparent; }
+  button.small{ padding:.35em .7em; min-height:38px; font-size:.9em; }
+
+  :focus-visible{
+    outline:3px solid var(--focus);
+    outline-offset:2px;
+  }
+
+  a{ color:var(--focus); }
+
+  /* ---------- Skip / noscript ---------- */
+  noscript div{
+    display:block; background:#fff3ee; color:#7a2f22; padding:1.2em; margin:1em; border-radius:12px;
+    border:2px solid var(--terracotta); font-size:1.1em; text-align:center;
+  }
+
+  /* ---------- Top banners ---------- */
+  .banner{
+    display:none;
+    align-items:center; justify-content:space-between; gap:1em;
+    background:var(--terracotta-dark); color:#fff8ef;
+    padding:.7em 1em; flex-wrap:wrap;
+  }
+  .banner.show{ display:flex; }
+  .banner button{ background:#fff8ef; color:var(--terracotta-dark); border-color:#fff8ef; }
+
+  /* ---------- Top bar ---------- */
+  .topbar{
+    display:flex; align-items:center; justify-content:space-between;
+    gap:.6em; padding:.8em 1em; flex-wrap:wrap;
+  }
+  .topbar .brand{ display:flex; align-items:center; gap:.5em; }
+  .brand .logo{
+    width:2.4em; height:2.4em; border-radius:50%;
+    background:conic-gradient(var(--terracotta), var(--pink), var(--blue), var(--green), var(--terracotta));
+    box-shadow: inset 0 0 0 4px var(--paper);
+  }
+  .topbar h1{ font-size:1.3em; margin:0; }
+  .topbar .actions{ display:flex; gap:.5em; flex-wrap:wrap; }
+
+  /* ---------- Layout ---------- */
+  .stage{
+    max-width:1180px; margin:0 auto; padding:0 1em;
+    display:grid; grid-template-columns: 1fr 340px; gap:1.4em;
+    align-items:start;
+  }
+  @media (max-width:880px){
+    .stage{ grid-template-columns:1fr; }
+  }
+
+  .card{
+    background:rgba(255,251,244,0.9);
+    border:2px solid var(--line);
+    border-radius:var(--radius);
+    padding:1.4em 1.5em;
+    box-shadow:0 10px 30px -18px rgba(74,63,54,.5);
+    min-height:420px;
+    display:flex; flex-direction:column; gap:.8em;
+  }
+
+  .badge{
+    display:inline-block; padding:.25em .8em; border-radius:999px;
+    font-weight:700; font-size:.85em; letter-spacing:.02em;
+    background:var(--paper-2); color:var(--ink-soft); border:1px solid var(--line);
+    width:fit-content;
+  }
+
+  .turn-indicator{
+    display:flex; align-items:center; gap:.6em; font-weight:700;
+  }
+  .swatch{
+    width:1.3em; height:1.3em; border-radius:50%; border:2px solid rgba(0,0,0,.15); flex:none;
+  }
+
+  /* ---------- Setup screen ---------- */
+  .player-grid{ display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:.8em; }
+  .player-row{
+    display:flex; align-items:center; gap:.6em; border:2px solid var(--line); border-radius:12px; padding:.6em .8em;
+    background:#fffaf2;
+  }
+  .player-row input[type="text"]{
+    flex:1; border:1px solid var(--line); border-radius:8px; padding:.4em .5em; min-height:38px;
+  }
+  .color-dot{
+    width:2em; height:2em; border-radius:50%; border:2px solid rgba(0,0,0,.15);
+  }
+
+  /* ---------- Questions ---------- */
+  fieldset{ border:none; padding:0; margin:0; }
+  legend{ font-weight:700; margin-bottom:.4em; padding:0; }
+  .options-list{ display:flex; flex-direction:column; gap:.5em; }
+  .option-item{
+    display:flex; align-items:center; gap:.6em; border:2px solid var(--line); border-radius:12px;
+    padding:.5em .8em; background:#fffaf2;
+  }
+  .option-item input[type="radio"], .option-item input[type="checkbox"]{ width:1.3em; height:1.3em; flex:none; }
+  .option-item.correct{ border-color:var(--green); background:#f1f6ea; }
+  .option-item.incorrect{ border-color:#c9584b; background:#fbeceb; }
+
+  .order-list{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:.5em; }
+  .order-item{
+    display:flex; align-items:center; gap:.5em; border:2px solid var(--line); border-radius:12px;
+    padding:.5em .7em; background:#fffaf2;
+  }
+  .order-item .pos{ font-weight:700; width:1.6em; text-align:center; }
+  .order-item .move-btns{ margin-left:auto; display:flex; gap:.3em; }
+
+  .feedback{
+    border-radius:12px; padding:.7em .9em; font-weight:700;
+  }
+  .feedback.ok{ background:#eef5e6; color:#4c6a34; border:2px solid var(--green); }
+  .feedback.no{ background:#fbeceb; color:#8a3126; border:2px solid #c9584b; }
+
+  /* ---------- Jenga panel ---------- */
+  .jenga-panel{
+    background:rgba(255,251,244,0.9);
+    border:2px solid var(--line); border-radius:var(--radius);
+    padding:1.2em; display:flex; flex-direction:column; align-items:center; gap:.8em;
+    position:sticky; top:1em;
+  }
+  .jenga-tower{
+    width:200px; display:flex; flex-direction:column-reverse; gap:3px;
+    filter:drop-shadow(0 10px 14px rgba(74,63,54,.25));
+    transform-origin:bottom center;
+  }
+  .level{ display:flex; gap:3px; height:20px; }
+  .brick{
+    --brick-color:#c98f57;
+    --brick-color-light:#e2b98d;
+    background:linear-gradient(180deg, var(--brick-color-light), var(--brick-color));
+    border:1px solid var(--brick-color);
+    border-radius:4px;
+    flex:1;
+    transition:opacity .5s ease, transform .5s ease;
+  }
+  .brick.removed{ opacity:0; transform:scale(.4); pointer-events:none; }
+
+  /* Σκόρπισμα τούβλων κατά την κατάρρευση */
+  .jenga-tower.collapsed .brick:not(.removed){
+    animation-name: brickFall;
+    animation-duration: 1s;
+    animation-timing-function: ease-in;
+    animation-fill-mode: forwards;
+  }
+  @keyframes brickFall{
+    0%{ transform:translate(0,0) rotate(0deg); opacity:1; }
+    100%{ transform:translate(var(--fall-x,0px), var(--fall-y,220px)) rotate(var(--fall-r,90deg)); opacity:0; }
+  }
+  .score-list{ width:100%; display:flex; flex-direction:column; gap:.35em; }
+  .score-row{ display:flex; align-items:center; gap:.5em; justify-content:space-between; padding:.25em .5em; border-radius:8px; }
+  .score-row.active{ background:var(--paper-2); }
+
+  /* ---------- Settings panel ---------- */
+  .settings-overlay{
+    display:none; position:fixed; inset:0; background:rgba(74,63,54,.45); z-index:50;
+    align-items:flex-start; justify-content:flex-end; padding:1em;
+  }
+  .settings-overlay.show{ display:flex; }
+  .settings-panel{
+    background:var(--paper); border:2px solid var(--line); border-radius:var(--radius);
+    width:min(360px,92vw); max-height:92vh; overflow-y:auto; padding:1.2em;
+    display:flex; flex-direction:column; gap:1em;
+  }
+  .settings-row{ display:flex; flex-direction:column; gap:.35em; }
+  .settings-row label{ font-weight:700; }
+  input[type="range"]{ width:100%; }
+  select, input[type="file"]{
+    border:1px solid var(--line); border-radius:8px; padding:.4em .5em; min-height:44px;
+  }
+
+  /* ---------- Modal (edit) ---------- */
+  .modal-overlay{
+    display:none; position:fixed; inset:0; background:rgba(74,63,54,.45); z-index:50;
+    align-items:center; justify-content:center; padding:1em;
+  }
+  .modal-overlay.show{ display:flex; }
+  .modal{
+    background:var(--paper); border:2px solid var(--line); border-radius:var(--radius);
+    width:min(680px,95vw); max-height:90vh; overflow-y:auto; padding:1.2em;
+    display:flex; flex-direction:column; gap:1em;
+  }
+  .modal h2{ display:flex; justify-content:space-between; align-items:center; }
+  .q-editor{ border:2px solid var(--line); border-radius:12px; padding:1em; display:flex; flex-direction:column; gap:.6em; background:#fffaf2; }
+  .q-editor textarea, .q-editor input[type="text"]{
+    width:100%; border:1px solid var(--line); border-radius:8px; padding:.5em; min-height:44px;
+  }
+  .q-editor .opt-row{ display:flex; align-items:center; gap:.5em; }
+  .q-editor .opt-row input[type="text"]{ flex:1; }
+
+  .visually-hidden{
+    position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap;
+  }
+
+  footer.device-status{ max-width:1180px; margin:1em auto 0; padding:0 1em; font-size:.85em; color:var(--ink-soft); }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ animation-duration:0.001ms !important; animation-iteration-count:1 !important; transition-duration:0.001ms !important; }
+  }
+</style>
+</head>
+<body>
+
+<noscript>
+  <div>Αυτό το παιχνίδι χρειάζεται ενεργή JavaScript για να λειτουργήσει. Παρακαλώ ενεργοποιήστε τη JavaScript στο πρόγραμμα περιήγησής σας και ανανεώστε τη σελίδα.</div>
+</noscript>
+
+<div id="iframeBanner" class="banner" role="alert">
+  <span>Το παιχνίδι εμφανίζεται μέσα σε προεπισκόπηση. Για καλύτερη εμπειρία, άνοιξέ το σε νέα καρτέλα.</span>
+  <button id="openNewTabBtn" type="button">Άνοιγμα σε νέα καρτέλα ↗</button>
+</div>
+
+<div id="liveRegion" class="visually-hidden" aria-live="polite" role="status"></div>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="logo" aria-hidden="true"></div>
+    <h1>Κουίζ‑Τζένγκα</h1>
+  </div>
+  <div class="actions">
+    <button id="deviceCheckBtn" type="button" class="ghost small">Έλεγχος συσκευής</button>
+    <button id="bgChangeBtn" type="button" class="ghost small">Αλλαγή φόντου</button>
+    <input type="file" id="bgFileInput" accept="image/*" class="visually-hidden">
+    <button id="settingsBtn" type="button" class="ghost small" aria-haspopup="dialog">⚙ Ρυθμίσεις</button>
+  </div>
+</header>
+
+<main class="stage" id="stage">
+  <!-- Left / question card -->
+  <section id="mainCard" class="card" aria-live="polite"></section>
+
+  <!-- Right / jenga tower + scores -->
+  <aside class="jenga-panel" aria-label="Πύργος Τζένγκα και βαθμολογία">
+    <h2 style="margin:0;font-size:1.05em;">Ο πύργος</h2>
+    <div id="jengaTower" class="jenga-tower" role="img" aria-label="Πύργος τζένγκα"></div>
+    <div id="scoreList" class="score-list" aria-label="Βαθμολογία παικτών"></div>
+  </aside>
+</main>
+
+<footer class="device-status">
+  <span id="deviceInline"></span>
+</footer>
+
+<!-- Device check modal -->
+<div id="deviceModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="deviceModalTitle">
+  <div class="modal">
+    <h2 id="deviceModalTitle">Έλεγχος συσκευής <button class="ghost small" data-close="deviceModal" aria-label="Κλείσιμο">✕</button></h2>
+    <div id="deviceModalBody"></div>
+  </div>
+</div>
+
+<!-- Settings overlay -->
+<div id="settingsOverlay" class="settings-overlay" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+  <div class="settings-panel">
+    <h2 id="settingsTitle" style="display:flex;justify-content:space-between;align-items:center;">
+      Ρυθμίσεις προσβασιμότητας
+      <button class="ghost small" data-close="settingsOverlay" aria-label="Κλείσιμο ρυθμίσεων">✕</button>
+    </h2>
+
+    <div class="settings-row">
+      <label for="fontSelect">Γραμματοσειρά</label>
+      <select id="fontSelect">
+        <option value="'Fredoka','Verdana',sans-serif">Fredoka</option>
+        <option value="Verdana, sans-serif">Verdana</option>
+      </select>
+    </div>
+
+    <div class="settings-row">
+      <label for="fontSizeRange">Μέγεθος γραμμάτων (<span id="fontSizeVal">100</span>%)</label>
+      <input type="range" id="fontSizeRange" min="80" max="180" step="5" value="100">
+    </div>
+
+    <div class="settings-row">
+      <label for="lineHeightRange">Διάστιχο / απόσταση γραμμών (<span id="lineHeightVal">1.5</span>)</label>
+      <input type="range" id="lineHeightRange" min="1.1" max="2.2" step="0.1" value="1.5">
+    </div>
+
+    <div class="settings-row" style="flex-direction:row;align-items:center;gap:.6em;">
+      <input type="checkbox" id="voiceEnabledCheck" style="width:1.4em;height:1.4em;">
+      <label for="voiceEnabledCheck" style="margin:0;">Ανάγνωση ερωτήσεων δυνατά (φωνή)</label>
+    </div>
+
+    <div class="settings-row" id="voiceSelectRow">
+      <label for="voiceSelect">Φωνή ανάγνωσης</label>
+      <select id="voiceSelect"></select>
+    </div>
+
+    <div class="settings-row">
+      <label for="rateRange">Ταχύτητα ομιλίας (<span id="rateVal">1.0</span>x)</label>
+      <input type="range" id="rateRange" min="0.5" max="2" step="0.1" value="1">
+    </div>
+
+    <div class="settings-row" style="flex-direction:row;gap:.6em;">
+      <button id="testVoiceBtn" type="button" class="small">🔊 Δοκιμή φωνής</button>
+      <button id="resetSettingsBtn" type="button" class="ghost small">Επαναφορά</button>
+    </div>
+  </div>
+</div>
+
+<!-- Question editor modal -->
+
+<script>
+(function(){
+  "use strict";
+
+  /* =========================================================================
+     ██  ΕΡΩΤΗΣΕΙΣ ΤΟΥ ΠΑΙΧΝΙΔΙΟΥ — ΕΠΕΞΕΡΓΑΣΤΕ ΕΛΕΥΘΕΡΑ ΕΔΩ  ██
+     =========================================================================
+     Αυτή είναι η ΜΟΝΑΔΙΚΗ λίστα ερωτήσεων του παιχνιδιού. Για να αλλάξεις
+     τον ΑΡΙΘΜΟ, το ΕΙΔΟΣ ή το ΠΕΡΙΕΧΟΜΕΝΟ των ερωτήσεων, επεξεργάσου
+     απευθείας τον παρακάτω πίνακα QUESTIONS_DATA.
+
+     ── ΑΡΙΘΜΟΣ ερωτήσεων ──
+     • Πρόσθεσε μια νέα ερώτηση αντιγράφοντας ένα ολόκληρο μπλοκ { ... }
+       (από την ανοιχτή { μέχρι το κλειστό }) και επικολλώντας το πριν
+       το τελικό "];" — μην ξεχάσεις κόμμα (,) ανάμεσα σε δύο ερωτήσεις.
+     • Διάγραψε μια ερώτηση σβήνοντας ολόκληρο το αντίστοιχο μπλοκ { ... }.
+     • Ο αριθμός των ερωτήσεων μπορεί να είναι όσος θέλεις (δεν χρειάζεται
+       να ταιριάζει με τα 12 επίπεδα / 24 τούβλα του πύργου).
+
+     ── ΕΙΔΟΣ ερώτησης: το πεδίο "type" ──
+       "single"  → Πολλαπλής επιλογής με ΜΙΑ σωστή απάντηση.
+                   Το "correct" είναι πίνακας με ΕΝΑ index, π.χ. correct:[1]
+                   (το 1 δείχνει το 2ο στοιχείο του options — μετράμε από το 0!)
+
+       "multi"   → Πολλαπλής επιλογής με ΠΕΡΙΣΣΟΤΕΡΕΣ ΑΠΟ ΜΙΑ σωστές απαντήσεις.
+                   Το "correct" περιέχει ΟΛΑ τα index των σωστών επιλογών,
+                   π.χ. correct:[0,2,3]
+
+       "order"   → Ταξινόμηση: ο παίκτης βάζει τα options με τη σωστή σειρά.
+                   Το "correct" είναι η ΣΩΣΤΗ ΣΕΙΡΑ των index των options,
+                   π.χ. αν correct:[2,0,1] σημαίνει ότι η σωστή σειρά είναι:
+                   πρώτα options[2], μετά options[0], μετά options[1].
+
+     ── ΠΕΡΙΕΧΟΜΕΝΟ ──
+       text     → Το κείμενο της ερώτησης (μέσα σε εισαγωγικά " ").
+       options  → Λίστα με τις πιθανές απαντήσεις/στοιχεία (μέσα σε [ ]).
+       correct  → Ποια/ποιες από τις options είναι σωστές (βλ. πάνω ανά είδος).
+
+     ΠΡΟΣΟΧΗ στη σύνταξη JavaScript:
+       - Κάθε κείμενο μπαίνει μέσα σε διπλά εισαγωγικά " ... "
+       - Κάθε στοιχείο λίστας χωρίζεται με κόμμα ,
+       - Το τελευταίο στοιχείο μιας λίστας ΔΕΝ χρειάζεται κόμμα μετά
+     ========================================================================= */
+  var QUESTIONS_DATA = [
+    {
+      type: "single",
+      text: "Τι σημαίνει η λέξη «Πείθω» σύμφωνα με τους ορισμούς της ενότητας;",
+      options: [
+        "Αποδέχομαι την παρουσία του Θεού.",
+        "Κάνω κάποιον να δεχτεί τη γνώμη μου προβάλλοντας λογικά επιχειρήματα.",
+        "Έχω μια σταθερή γνώμη για κάτι που θεωρώ σωστό.",
+        "Εμπιστεύομαι κάποιον χωρίς αποδείξεις."
+      ],
+      correct: [1]
+    },
+    {
+      type: "single",
+      text: "Ποιο είναι το κύριο χαρακτηριστικό της χριστιανικής πίστης σε αντίθεση με την ιδεολογία;",
+      options: [
+        "Είναι ένα σύνολο θεωρητικών προτάσεων.",
+        "Κρίνεται αποκλειστικά από τη χρησιμότητά της.",
+        "Είναι «άθλημα σχέσεων» που ελευθερώνει από το «εγώ».",
+        "Καλύπτεται με τον μανδύα της λογικής."
+      ],
+      correct: [2]
+    },
+    {
+      type: "single",
+      text: "Γιατί η πίστη του Αβραάμ χαρακτηρίζεται ως «απόλυτη εμπιστοσύνη»;",
+      options: [
+        "Επειδή κατάλαβε λογικά το σχέδιο του Θεού.",
+        "Επειδή βασίστηκε σε προηγούμενες αποδείξεις.",
+        "Επειδή παραδόθηκε ολοκληρωτικά στο Πρόσωπο του Θεού, ακόμα και όταν η εντολή φαινόταν αδιανόητη.",
+        "Επειδή δεν φοβήθηκε ποτέ."
+      ],
+      correct: [2]
+    },
+    {
+      type: "single",
+      text: "Στο περιστατικό του Πέτρου στη λίμνη, η αμφιβολία ερμηνεύεται ως:",
+      options: [
+        "Απόλυτη απουσία πίστης.",
+        "Αναπόσπαστο κομμάτι μιας διαπροσωπικής σχέσης που εξελίσσεται.",
+        "Αποτέλεσμα κακής χρήσης της λογικής.",
+        "Τιμωρία για τις αμαρτίες του."
+      ],
+      correct: [1]
+    },
+    {
+      type: "single",
+      text: "Τι σημαίνει η φράση του Κάλλιστου Ware ότι η πίστη είναι «ριψοκινδύνευμα»;",
+      options: [
+        "Ότι είναι μια επικίνδυνη ιδεολογία.",
+        "Ότι δεν είναι λογική βεβαιότητα, αλλά μια άφοβη πορεία για τη συνάντηση με το άγνωστο.",
+        "Ότι βασίζεται στην τύχη.",
+        "Ότι αποκλείει κάθε είδους αμφιβολία."
+      ],
+      correct: [1]
+    },
+    {
+      type: "multi",
+      text: "Ποιες από τις παρακάτω προτάσεις είναι ΣΩΣΤΕΣ;",
+      options: [
+        "Η πίστη ορίζεται και ως η σταθερή προσήλωση σε κάτι.",
+        "Η ιδεολογία είναι μια προσωπική σχέση εμπιστοσύνης ανάμεσα σε δύο πρόσωπα.",
+        "Ο Αβραάμ υπάκουσε στην εντολή του Θεού επειδή είχε πλήρη «γνώση» του σχεδίου Του.",
+        "Η αμφιβολία καθαυτή δεν δείχνει απαραίτητα έλλειψη πίστης.",
+        "Το «Πιστεύω ότι...» αφορά την παραδοχή γεγονότων, αλλά δεν έχει πρακτική επίδραση στη ζωή.",
+        "Η ιδεολογία καλύπτει συνήθως το πιστεύω της με τον μανδύα της λογικής ή της επιστήμης."
+      ],
+      correct: [0, 3, 4, 5]
+    },
+    {
+      type: "order",
+      text: "Να τις τοποθετήσετε στη σωστή σειρά, ώστε να αποδώσετε την πορεία από την πίστη του Αβραάμ στη σημασία της πίστης στη ζωή του σύγχρονου ανθρώπου.",
+      options: [
+        "Στη σύγχρονη ζωή ο άνθρωπος αντιμετωπίζει συχνά καταστάσεις που δεν μπορεί να προβλέψει ή να ελέγξει.",
+        "Η πίστη, επομένως, δεν είναι μόνο γνώση ή βεβαιότητα, αλλά κυρίως εμπιστοσύνη και σχέση με τον Θεό.",
+        "Ο Αβραάμ εμπιστεύεται τον Θεό και υπακούει, παρόλο που δεν κατανοεί λογικά την εντολή Του.",
+        "Και σήμερα η πίστη μπορεί να δώσει στον άνθρωπο δύναμη και ελπίδα, ώστε να προχωρά ακόμη και όταν δεν γνωρίζει τι θα συμβεί.", 
+        "Η διήγηση της θυσίας του Ισαάκ παρουσιάζει τον Αβραάμ μπροστά σε μια δύσκολη και αδιανόητη δοκιμασία."
+      ],
+      correct: [4, 2, 1, 0, 3]
+    },
+    { type: "order",
+      text: "Οι παρακάτω σκέψεις είναι ανακατεμένες. Να τις βάλετε στη σωστή σειρά, ώστε να ανασυνθέσετε το νόημα του κειμένου και την προέκτασή του στη ζωή του ανθρώπου σήμερα..",
+      options: [
+        "Όταν εμφανίζονται δυσκολίες ή φόβοι, μπορεί να κλονιστεί η εμπιστοσύνη μας και να εμφανιστούν αμφιβολίες.",
+        "Η αμφιβολία, επομένως, δεν σημαίνει αναγκαστικά ότι η πίστη έχει χαθεί.",
+        "Ο Πέτρος στην αρχή εμπιστεύεται τον Ιησού και τολμά να βγει από το πλοίο και να περπατήσει στα νερά.",
+        "Η σχέση του ανθρώπου με τον Θεό, όπως και κάθε ουσιαστική διαπροσωπική σχέση, μπορεί να δοκιμάζεται μέσα από δυσκολίες και αμφιβολίες.", 
+        "Ο Ιησούς δεν εγκαταλείπει τον Πέτρο όταν εκείνος αμφιβάλλει, αλλά απλώνει το χέρι Του και τον σώζει.",
+         "Η αντιμετώπιση της αμφιβολίας μπορεί να οδηγήσει σε μια βαθύτερη και πιο ώριμη σχέση εμπιστοσύνης."],
+      correct: [2, 0, 4, 3, 1, 5 ]
+    },
+    {
+      type: "multi",
+      text: "Ποιες από τις παρακάτω προτάσεις είναι ΣΩΣΤΕΣ;",
+      options: [
+        "Η επίγνωση των λαθών μας μπορεί να αποτελέσει αφετηρία για προσωπική αλλαγή, χωρίς να σημαίνει ότι πρέπει να υποτιμούμε τον εαυτό μας.",
+        "Η αποδοχή των αδυναμιών μας μπορεί να μας βοηθήσει να αντιμετωπίζουμε με μεγαλύτερη κατανόηση τις αδυναμίες των άλλων.",
+        "Η πίστη, σύμφωνα με την προς Εβραίους επιστολή, αφορά μόνο όσα ο άνθρωπος μπορεί να αποδείξει ή να γνωρίσει με τις αισθήσεις του.",
+        "Η παρουσία του Θεού, σύμφωνα με τον Ψαλμό, περιορίζεται σε συγκεκριμένους τόπους στους οποίους ο άνθρωπος μπορεί να Τον αναζητήσει.",
+        "Η γνώση του ανθρώπου από τον Θεό παρουσιάζεται στον Ψαλμό όχι μόνο ως γνώση των πράξεών του, αλλά και ως γνώση του εσωτερικού του κόσμου και των προθέσεών του.",
+        "Σύμφωνα με τον Απόστολο Παύλο, ακόμη και μια πίστη που φαίνεται εξαιρετικά δυνατή δεν αποκτά το πραγματικό της νόημα όταν δεν συνοδεύεται από αγάπη."
+      ],
+      correct: [0, 1, 4, 5]
+    } ];
+  /* =========================================================================
+     ██  ΤΕΛΟΣ ΤΗΣ ΛΙΣΤΑΣ ΕΡΩΤΗΣΕΩΝ — μην αλλάξεις τίποτα κάτω από αυτό το σημείο ██
+     ========================================================================= */
+
+  /* =========================================================
+     ΚΑΤΑΣΤΑΣΗ ΠΑΙΧΝΙΔΙΟΥ
+     ========================================================= */
+  var PLAYER_COLORS = [
+    { name:"Τερακότα", value:"#c96a4b" },
+    { name:"Γαλάζιο",  value:"#a7c4d1" },
+    { name:"Ροζ",      value:"#e3aeb0" },
+    { name:"Πράσινο",  value:"#8fa878" }
+  ];
+
+  var state = {
+    title: "Κουίζ‑Τζένγκα: Πίστη &amp; Πειθώ",
+    rules: "Κάθε παίκτης έχει ένα χρώμα. Με τη σειρά σας απαντάτε σε ερωτήσεις. " +
+           "Σωστή απάντηση: αφαιρείται ένα τούβλο από τον πύργο, αλλά ο πύργος ΔΕΝ πέφτει. " +
+           "Λάθος απάντηση: το τούβλο αφαιρείται και ο πύργος καταρρέει με χαρακτηριστικό ήχο. " +
+           "Κερδίζει ο παίκτης με τις περισσότερες σωστές απαντήσεις όταν τελειώσουν οι ερωτήσεις!",
+    players: [],
+    currentPlayerIndex: 0,
+    scores: {},
+    cardIndex: 0, // 0 = τίτλος/κανόνες, 1..N = ερωτήσεις, N+1 = τέλος
+    questions: [],
+    bricks: [], // {level, removed}
+    answered: false,
+    gameStarted: false
+  };
+
+
+  /* =========================================================
+     ΒΟΗΘΗΤΙΚΑ
+     ========================================================= */
+  function announce(msg){
+    var lr = document.getElementById('liveRegion');
+    lr.textContent = "";
+    window.setTimeout(function(){ lr.textContent = msg; }, 30);
+  }
+
+  function el(tag, props, children){
+    var e = document.createElement(tag);
+    if (props) {
+      Object.keys(props).forEach(function(k){
+        var val = props[k];
+        if (val === null || val === undefined || val === false) return;
+        if (k === 'class') e.className = val;
+        else if (k === 'html') e.innerHTML = val;
+        else if (k.indexOf('on') === 0 && typeof val === 'function') e.addEventListener(k.slice(2), val);
+        else e.setAttribute(k, val);
+      });
+    }
+    (children || []).forEach(function(c){
+      if (typeof c === 'string') e.appendChild(document.createTextNode(c));
+      else if (c) e.appendChild(c);
+    });
+    return e;
+  }
+
+  function shuffleClone(arr){ return arr.slice(); }
+
+  /* =========================================================
+     ΠΥΡΓΟΣ ΤΖΕΝΓΚΑ (12 επίπεδα, 24 τούβλα)
+     ========================================================= */
+  var BRICK_PALETTE = [
+    { light:"#e9c9a6", dark:"#c98f57" }, /* ξύλο */
+    { light:"#eec3c5", dark:"#d98f92" }, /* ροζ */
+    { light:"#c3dbe4", dark:"#8fb3c2" }, /* γαλάζιο */
+    { light:"#c9d6b6", dark:"#9cb17f" }, /* πράσινο */
+    { light:"#eec9a9", dark:"#d78f5f" }  /* τερακότα */
+  ];
+
+  function buildBricks(){
+    var bricks = [];
+    var colorIdx = 0;
+    for (var lvl = 1; lvl <= 12; lvl++){
+      var count = (lvl % 2 === 1) ? 1 : 3;
+      for (var i = 0; i < count; i++){
+        var c = BRICK_PALETTE[colorIdx % BRICK_PALETTE.length];
+        colorIdx++;
+        bricks.push({ level: lvl, index: i, removed: false, colorLight: c.light, colorDark: c.dark });
+      }
+    }
+    return bricks;
+  }
+
+  function renderTower(collapsedNow){
+    var tower = document.getElementById('jengaTower');
+    tower.innerHTML = "";
+    tower.classList.toggle('collapsed', !!collapsedNow);
+    var byLevel = {};
+    state.bricks.forEach(function(b){
+      byLevel[b.level] = byLevel[b.level] || [];
+      byLevel[b.level].push(b);
+    });
+    for (var lvl = 1; lvl <= 12; lvl++){
+      var levelDiv = el('div', { class:'level' });
+      (byLevel[lvl] || []).forEach(function(b){
+        var brick = el('div', { class:'brick' + (b.removed ? ' removed' : '') });
+        brick.style.setProperty('--brick-color-light', b.colorLight);
+        brick.style.setProperty('--brick-color', b.colorDark);
+        if (collapsedNow && !b.removed){
+          var fx = Math.round((Math.random() - 0.5) * 260) + 'px';
+          var fy = Math.round(200 + Math.random() * 160) + 'px';
+          var fr = Math.round((Math.random() - 0.5) * 540) + 'deg';
+          brick.style.setProperty('--fall-x', fx);
+          brick.style.setProperty('--fall-y', fy);
+          brick.style.setProperty('--fall-r', fr);
+          brick.style.animationDelay = (Math.random() * 0.15) + 's';
+        }
+        levelDiv.appendChild(brick);
+      });
+      tower.appendChild(levelDiv);
+    }
+  }
+
+  function removeOneBrick(){
+    var remaining = state.bricks.filter(function(b){ return !b.removed; });
+    if (remaining.length === 0) return false;
+    var pick = remaining[Math.floor(Math.random() * remaining.length)];
+    pick.removed = true;
+    renderTower(false);
+    return true;
+  }
+
+  function playCorrectSound(){
+    try{
+      var Ctx = window.AudioContext || window.webkitAudioContext;
+      var ctx = new Ctx();
+      var now = ctx.currentTime;
+      // Χαρούμενο ανερχόμενο "ντινγκ" σε δύο νότες
+      var freqs = [880, 1174.66]; // Α5, Ρε6-ίσιο (χαρούμενο διάστημα)
+      freqs.forEach(function(f, i){
+        var osc = ctx.createOscillator();
+        osc.type = "sine";
+        var gain = ctx.createGain();
+        var start = now + i * 0.11;
+        osc.frequency.setValueAtTime(f, start);
+        gain.gain.setValueAtTime(0.0001, start);
+        gain.gain.exponentialRampToValueAtTime(0.5, start + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.35);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(start);
+        osc.stop(start + 0.4);
+      });
+      window.setTimeout(function(){ ctx.close(); }, 700);
+    } catch(e){ /* ο ήχος είναι προαιρετικός */ }
+  }
+
+  function playIncorrectSound(){
+    try{
+      var Ctx = window.AudioContext || window.webkitAudioContext;
+      var ctx = new Ctx();
+      var now = ctx.currentTime;
+      // Σύντομο "μπζζτ" λάθους: κατερχόμενος τόνος με ελαφριά παραμόρφωση
+      var osc = ctx.createOscillator();
+      osc.type = "sawtooth";
+      var gain = ctx.createGain();
+      osc.frequency.setValueAtTime(220, now);
+      osc.frequency.exponentialRampToValueAtTime(90, now + 0.35);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(0.35, now + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.4);
+      osc.connect(gain).connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.42);
+      window.setTimeout(function(){ ctx.close(); }, 600);
+    } catch(e){ /* ο ήχος είναι προαιρετικός */ }
+  }
+
+  function playFallSound(){
+    try{
+      var Ctx = window.AudioContext || window.webkitAudioContext;
+      var ctx = new Ctx();
+      var now = ctx.currentTime;
+      // "θρόισμα" πτώσης: λευκός θόρυβος + φθίνουσα συχνότητα
+      var bufferSize = ctx.sampleRate * 0.9;
+      var buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+      var data = buffer.getChannelData(0);
+      for (var i = 0; i < bufferSize; i++){
+        data[i] = (Math.random() * 2 - 1) * (1 - i / bufferSize);
+      }
+      var noise = ctx.createBufferSource();
+      noise.buffer = buffer;
+      var filter = ctx.createBiquadFilter();
+      filter.type = "lowpass";
+      filter.frequency.setValueAtTime(1200, now);
+      filter.frequency.exponentialRampToValueAtTime(120, now + 0.9);
+      var gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.7, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.9);
+      noise.connect(filter).connect(gain).connect(ctx.destination);
+      noise.start(now);
+      noise.stop(now + 0.95);
+      noise.onended = function(){ ctx.close(); };
+    } catch(e){ /* Ο ήχος είναι προαιρετικός· αγνόησε αν αποτύχει */ }
+  }
+
+  function collapseTowerAndReset(){
+    renderTower(true);
+    playFallSound();
+    announce("Ο πύργος έπεσε!");
+    window.setTimeout(function(){
+      state.bricks = buildBricks();
+      renderTower(false);
+    }, 1250);
+  }
+
+  /* =========================================================
+     ΠΑΙΚΤΕΣ & ΒΑΘΜΟΛΟΓΙΑ
+     ========================================================= */
+  function renderScores(){
+    var list = document.getElementById('scoreList');
+    list.innerHTML = "";
+    state.players.forEach(function(p, idx){
+      var row = el('div', { class:'score-row' + (idx === state.currentPlayerIndex && state.gameStarted ? ' active' : '') }, [
+        el('span', {}, [
+          (function(){ var s = el('span', { class:'swatch' }); s.style.background = p.color; return s; })(),
+        ]),
+        el('span', { style:'flex:1;margin-left:.4em;' }, [p.name]),
+        el('strong', {}, [String(state.scores[p.id] || 0)])
+      ]);
+      list.appendChild(row);
+    });
+  }
+
+  function nextPlayerTurn(){
+    if (state.players.length === 0) return;
+    state.currentPlayerIndex = (state.currentPlayerIndex + 1) % state.players.length;
+  }
+
+  /* =========================================================
+     ΟΘΟΝΗ ΡΥΘΜΙΣΗΣ ΠΑΙΚΤΩΝ
+     ========================================================= */
+  function renderSetupCard(){
+    var card = document.getElementById('mainCard');
+    card.innerHTML = "";
+    card.appendChild(el('span', { class:'badge' }, ['Βήμα 1 · Ρύθμιση παικτών']));
+    card.appendChild(el('h2', {}, ['Ποιοι παίζουν;']));
+    card.appendChild(el('p', {}, ['Επίλεξε πόσοι παίκτες συμμετέχουν (2–4). Κάθε παίκτης αντιστοιχεί σε ένα χρώμα.']));
+
+    var countWrap = el('div', { style:'display:flex;gap:.5em;margin-bottom:.6em;' });
+    [2,3,4].forEach(function(n){
+      var btn = el('button', {
+        type:'button',
+        class: (state.setupCount === n ? 'primary' : ''),
+        'aria-pressed': state.setupCount === n ? 'true' : 'false',
+        onclick: function(){ state.setupCount = n; renderSetupCard(); }
+      }, [String(n) + ' παίκτες']);
+      countWrap.appendChild(btn);
+    });
+    card.appendChild(countWrap);
+
+    if (!state.setupCount) state.setupCount = 2;
+    if (!state.setupNames) state.setupNames = ["Παίκτης 1","Παίκτης 2","Παίκτης 3","Παίκτης 4"];
+
+    var grid = el('div', { class:'player-grid' });
+    for (var i = 0; i < state.setupCount; i++){
+      (function(i){
+        var swatch = el('span', { class:'color-dot' });
+        swatch.style.background = PLAYER_COLORS[i].value;
+        var input = el('input', {
+          type:'text',
+          value: state.setupNames[i],
+          'aria-label':'Όνομα παίκτη ' + (i+1),
+          oninput: function(e){ state.setupNames[i] = e.target.value; }
+        });
+        input.value = state.setupNames[i];
+        var row = el('div', { class:'player-row' }, [swatch, input, el('span',{},[PLAYER_COLORS[i].name])]);
+        grid.appendChild(row);
+      })(i);
+    }
+    card.appendChild(grid);
+
+    var actionsRow = el('div', { style:'display:flex;gap:.6em;flex-wrap:wrap;margin-top:.8em;' }, [
+      el('button', { type:'button', class:'primary', onclick: startGame }, ['Έναρξη παιχνιδιού →'])
+    ]);
+    card.appendChild(actionsRow);
+  }
+
+  function startGame(){
+    state.players = [];
+    state.scores = {};
+    for (var i = 0; i < state.setupCount; i++){
+      var id = 'p' + i;
+      state.players.push({ id:id, name: (state.setupNames[i] || ('Παίκτης ' + (i+1))), color: PLAYER_COLORS[i].value });
+      state.scores[id] = 0;
+    }
+    state.currentPlayerIndex = 0;
+    state.bricks = buildBricks();
+    state.gameStarted = true;
+    state.cardIndex = 0;
+    if (!state.questions || state.questions.length === 0) state.questions = QUESTIONS_DATA;
+    renderTower(false);
+    renderScores();
+    renderCard();
+    announce("Το παιχνίδι ξεκίνησε!");
+  }
+
+  /* =========================================================
+     ΚΑΡΤΑ 1: ΤΙΤΛΟΣ / ΚΑΝΟΝΕΣ
+     ========================================================= */
+  function renderTitleCard(){
+    var card = document.getElementById('mainCard');
+    card.innerHTML = "";
+    card.appendChild(el('span', { class:'badge' }, ['Κάρτα τίτλου & κανόνων']));
+
+    if (state.editingRules){
+      var titleInput = el('input', { type:'text', value: state.title, 'aria-label':'Τίτλος παιχνιδιού' });
+      titleInput.value = state.title;
+      var rulesArea = el('textarea', { rows:'8', 'aria-label':'Κανόνες παιχνιδιού', style:'width:100%;padding:.6em;border:1px solid var(--line);border-radius:8px;' });
+      rulesArea.value = state.rules;
+      card.appendChild(el('label', {}, ['Τίτλος']));
+      card.appendChild(titleInput);
+      card.appendChild(el('label', {}, ['Κανόνες']));
+      card.appendChild(rulesArea);
+      card.appendChild(el('div', { style:'display:flex;gap:.6em;' }, [
+        el('button', { type:'button', class:'primary', onclick: function(){
+          state.title = titleInput.value || state.title;
+          state.rules = rulesArea.value || state.rules;
+          state.editingRules = false;
+          renderCard();
+          announce("Οι κανόνες αποθηκεύτηκαν.");
+        }}, ['Αποθήκευση']),
+        el('button', { type:'button', class:'ghost', onclick: function(){ state.editingRules = false; renderCard(); } }, ['Ακύρωση'])
+      ]));
+    } else {
+      card.appendChild(el('h2', {}, [state.title.replace(/&amp;/g,'&')]));
+      card.appendChild(el('p', {}, [state.rules]));
+      card.appendChild(el('div', { style:'display:flex;gap:.6em;flex-wrap:wrap;' }, [
+        el('button', { type:'button', class:'ghost', onclick: function(){ state.editingRules = true; renderCard(); } }, ['✏ Επεξεργασία κανόνων']),
+        el('button', { type:'button', class:'primary', onclick: function(){ state.cardIndex = 1; renderCard(); announce('Πρώτη ερώτηση'); } }, ['Έναρξη ερωτήσεων →'])
+      ]));
+    }
+  }
+
+  /* =========================================================
+     ΚΑΡΤΕΣ ΕΡΩΤΗΣΕΩΝ
+     ========================================================= */
+  function currentQuestion(){
+    return state.questions[state.cardIndex - 1];
+  }
+
+  function renderQuestionCard(){
+    var card = document.getElementById('mainCard');
+    card.innerHTML = "";
+    var q = currentQuestion();
+    if (!q){ renderEndCard(); return; }
+
+    state.answered = false;
+    state.userSingle = null;
+    state.userMulti = {};
+    state.userOrder = q.options.map(function(_, i){ return i; });
+    // ανακάτεμα σειράς για το ερώτημα ταξινόμησης ώστε να μην είναι ήδη σωστή
+    if (q.type === 'order'){
+      state.userOrder = shuffleClone(state.userOrder).sort(function(){ return Math.random() - 0.5; });
+    }
+
+    var player = state.players[state.currentPlayerIndex];
+
+    card.appendChild(el('span', { class:'badge' }, ['Ερώτηση ' + state.cardIndex + ' από ' + state.questions.length]));
+    var indicator = el('div', { class:'turn-indicator' }, [
+      (function(){ var s = el('span', { class:'swatch' }); s.style.background = player.color; return s; })(),
+      el('span', {}, ['Σειρά: ' + player.name])
+    ]);
+    card.appendChild(indicator);
+
+    card.appendChild(el('h2', {}, [q.text]));
+
+    var body = el('div', { id:'answerBody' });
+    card.appendChild(body);
+
+    if (q.type === 'single'){
+      var fs = el('fieldset', {}, [el('legend', {}, ['Επίλεξε ΜΙΑ σωστή απάντηση'])]);
+      var list = el('div', { class:'options-list' });
+      q.options.forEach(function(opt, idx){
+        var id = 'opt_' + idx;
+        var radio = el('input', { type:'radio', name:'singleAnswer', id:id, value:String(idx), onchange:function(){ state.userSingle = idx; } });
+        var label = el('label', { for:id, style:'flex:1;cursor:pointer;' }, [opt]);
+        list.appendChild(el('div', { class:'option-item' }, [radio, label]));
+      });
+      fs.appendChild(list);
+      body.appendChild(fs);
+    } else if (q.type === 'multi'){
+      var fs2 = el('fieldset', {}, [el('legend', {}, ['Επίλεξε ΟΛΕΣ τις σωστές απαντήσεις'])]);
+      var list2 = el('div', { class:'options-list' });
+      q.options.forEach(function(opt, idx){
+        var id = 'mopt_' + idx;
+        var check = el('input', { type:'checkbox', id:id, onchange:function(e){ state.userMulti[idx] = e.target.checked; } });
+        var label = el('label', { for:id, style:'flex:1;cursor:pointer;' }, [opt]);
+        list2.appendChild(el('div', { class:'option-item' }, [check, label]));
+      });
+      fs2.appendChild(list2);
+      body.appendChild(fs2);
+    } else if (q.type === 'order'){
+      body.appendChild(el('p', {}, ['Χρησιμοποίησε τα βέλη για να βάλεις τα στοιχεία στη σωστή σειρά.']));
+      renderOrderList(body, q);
+    }
+
+    var feedbackDiv = el('div', { id:'feedbackArea' });
+    card.appendChild(feedbackDiv);
+
+    var actions = el('div', { style:'display:flex;gap:.6em;flex-wrap:wrap;margin-top:.4em;' });
+    var submitBtn = el('button', { type:'button', class:'primary', onclick: function(){ submitAnswer(q); } }, ['Υποβολή απάντησης']);
+    actions.appendChild(submitBtn);
+    card.appendChild(actions);
+    card.appendChild(el('div', { id:'nextArea' }));
+
+    // Ανάγνωση ερώτησης δυνατά, εφόσον έχει επιλεγεί φωνή
+    speakText(q.text);
+  }
+
+  function renderOrderList(container, q){
+    var ol = el('ol', { class:'order-list' });
+    state.userOrder.forEach(function(optIdx, pos){
+      var item = el('li', { class:'order-item' }, [
+        el('span', { class:'pos' }, [String(pos+1) + '.']),
+        el('span', { style:'flex:1;' }, [q.options[optIdx]]),
+        el('span', { class:'move-btns' }, [
+          el('button', { type:'button', class:'small', 'aria-label':'Μετακίνηση πάνω', onclick:function(){
+            if (pos > 0){
+              var tmp = state.userOrder[pos-1];
+              state.userOrder[pos-1] = state.userOrder[pos];
+              state.userOrder[pos] = tmp;
+              container.innerHTML = "";
+              var p2 = el('p', {}, ['Χρησιμοποίησε τα βέλη για να βάλεις τα στοιχεία στη σωστή σειρά.']);
+              container.appendChild(p2);
+              renderOrderList(container, q);
+            }
+          }}, ['↑']),
+          el('button', { type:'button', class:'small', 'aria-label':'Μετακίνηση κάτω', onclick:function(){
+            if (pos < state.userOrder.length - 1){
+              var tmp2 = state.userOrder[pos+1];
+              state.userOrder[pos+1] = state.userOrder[pos];
+              state.userOrder[pos] = tmp2;
+              container.innerHTML = "";
+              var p3 = el('p', {}, ['Χρησιμοποίησε τα βέλη για να βάλεις τα στοιχεία στη σωστή σειρά.']);
+              container.appendChild(p3);
+              renderOrderList(container, q);
+            }
+          }}, ['↓'])
+        ])
+      ]);
+      ol.appendChild(item);
+    });
+    container.appendChild(ol);
+  }
+
+  function submitAnswer(q){
+    if (state.answered) return;
+    var isCorrect = false;
+
+    if (q.type === 'single'){
+      isCorrect = (state.userSingle !== null && state.userSingle !== undefined && q.correct.indexOf(state.userSingle) !== -1);
+    } else if (q.type === 'multi'){
+      var chosen = Object.keys(state.userMulti).filter(function(k){ return state.userMulti[k]; }).map(Number).sort();
+      var correctSet = q.correct.slice().sort();
+      isCorrect = chosen.length === correctSet.length && chosen.every(function(v, i){ return v === correctSet[i]; });
+    } else if (q.type === 'order'){
+      isCorrect = q.correct.every(function(v, i){ return v === state.userOrder[i]; });
+    }
+
+    state.answered = true;
+    var player = state.players[state.currentPlayerIndex];
+    var feedbackArea = document.getElementById('feedbackArea');
+    feedbackArea.innerHTML = "";
+
+    if (isCorrect){
+      state.scores[player.id] = (state.scores[player.id] || 0) + 1;
+      removeOneBrick();
+      playCorrectSound();
+      feedbackArea.appendChild(el('div', { class:'feedback ok', role:'status' }, ['✅ Σωστά! Ένα τούβλο φεύγει, ο πύργος στέκεται ακόμα.']));
+      announce("Σωστή απάντηση για τον/την " + player.name);
+      speakText("Σωστά!");
+    } else {
+      playIncorrectSound();
+      feedbackArea.appendChild(el('div', { class:'feedback no', role:'status' }, ['❌ Λάθος απάντηση! Ο πύργος καταρρέει...']));
+      announce("Λάθος απάντηση για τον/την " + player.name + ". Ο πύργος πέφτει.");
+      speakText("Λάθος!");
+      window.setTimeout(collapseTowerAndReset, 300);
+    }
+    renderScores();
+
+    var nextArea = document.getElementById('nextArea');
+    nextArea.innerHTML = "";
+    var isLast = state.cardIndex >= state.questions.length;
+    nextArea.appendChild(el('button', { type:'button', class:'primary', onclick: function(){
+      nextPlayerTurn();
+      state.cardIndex += 1;
+      renderCard();
+    }}, [ isLast ? 'Δες τα αποτελέσματα →' : 'Επόμενη ερώτηση →' ]));
+
+    // απενεργοποίηση submit
+    var actionsAll = document.querySelectorAll('#mainCard button.primary');
+  }
+
+  /* =========================================================
+     ΚΑΡΤΑ ΤΕΛΟΥΣ
+     ========================================================= */
+  function renderEndCard(){
+    var card = document.getElementById('mainCard');
+    card.innerHTML = "";
+    card.appendChild(el('span', { class:'badge' }, ['Τέλος παιχνιδιού']));
+    card.appendChild(el('h2', {}, ['🎉 Συγχαρητήρια! 🎉']));
+
+    var maxScore = Math.max.apply(null, state.players.map(function(p){ return state.scores[p.id] || 0; }));
+    var winners = state.players.filter(function(p){ return (state.scores[p.id] || 0) === maxScore; });
+
+    var winText = winners.length > 1
+      ? "Ισοπαλία μεταξύ: " + winners.map(function(w){ return w.name; }).join(', ') + " με " + maxScore + " σωστές απαντήσεις!"
+      : winners[0].name + " κερδίζει με " + maxScore + " σωστές απαντήσεις!";
+
+    card.appendChild(el('p', { style:'font-size:1.2em;font-weight:700;color:var(--terracotta-dark);' }, [winText]));
+
+    var list = el('ul', {});
+    state.players.slice().sort(function(a,b){ return (state.scores[b.id]||0) - (state.scores[a.id]||0); }).forEach(function(p){
+      list.appendChild(el('li', {}, [p.name + ': ' + (state.scores[p.id]||0) + ' σωστές']));
+    });
+    card.appendChild(list);
+
+    card.appendChild(el('button', { type:'button', class:'primary', onclick: function(){
+      state.gameStarted = false;
+      state.cardIndex = 0;
+      renderCard();
+    }}, ['🔁 Παίξε ξανά']));
+
+    announce("Το παιχνίδι τελείωσε. " + winText);
+  }
+
+  function renderCard(){
+    if (!state.gameStarted){ renderSetupCard(); return; }
+    if (state.cardIndex === 0){ renderTitleCard(); return; }
+    if (state.cardIndex >= 1 && state.cardIndex <= state.questions.length){ renderQuestionCard(); return; }
+    renderEndCard();
+  }
+
+  /* =========================================================
+     ΡΥΘΜΙΣΕΙΣ ΠΡΟΣΒΑΣΙΜΟΤΗΤΑΣ
+     ========================================================= */
+  var settingsDefaults = { font: "'Fredoka','Verdana',sans-serif", fontSize: 100, lineHeight: 1.5, voiceURI: null, rate: 1, voiceEnabled: false };
+
+  function applySettings(s){
+    document.documentElement.style.setProperty('--font-body', s.font);
+    document.documentElement.style.setProperty('--font-scale', String(s.fontSize/100));
+    document.documentElement.style.setProperty('--line-scale', String(s.lineHeight));
+  }
+
+  var currentSettings = Object.assign({}, settingsDefaults);
+  applySettings(currentSettings);
+
+  document.getElementById('fontSelect').addEventListener('change', function(e){
+    currentSettings.font = e.target.value;
+    applySettings(currentSettings);
+  });
+  document.getElementById('fontSizeRange').addEventListener('input', function(e){
+    currentSettings.fontSize = Number(e.target.value);
+    document.getElementById('fontSizeVal').textContent = e.target.value;
+    applySettings(currentSettings);
+  });
+  document.getElementById('lineHeightRange').addEventListener('input', function(e){
+    currentSettings.lineHeight = Number(e.target.value);
+    document.getElementById('lineHeightVal').textContent = e.target.value;
+    applySettings(currentSettings);
+  });
+  document.getElementById('rateRange').addEventListener('input', function(e){
+    currentSettings.rate = Number(e.target.value);
+    document.getElementById('rateVal').textContent = Number(e.target.value).toFixed(1);
+  });
+  document.getElementById('voiceEnabledCheck').addEventListener('change', function(e){
+    currentSettings.voiceEnabled = e.target.checked;
+    updateVoiceControlsAvailability();
+    if (!currentSettings.voiceEnabled && 'speechSynthesis' in window){
+      window.speechSynthesis.cancel();
+    }
+    announce(currentSettings.voiceEnabled ? "Η φωνή ενεργοποιήθηκε." : "Η φωνή απενεργοποιήθηκε.");
+  });
+
+  function updateVoiceControlsAvailability(){
+    var enabled = currentSettings.voiceEnabled;
+    ['voiceSelectRow'].forEach(function(id){
+      document.getElementById(id).style.opacity = enabled ? '1' : '.5';
+    });
+    document.getElementById('voiceSelect').disabled = !enabled;
+    document.getElementById('rateRange').disabled = !enabled;
+    document.getElementById('testVoiceBtn').disabled = !enabled;
+  }
+
+  document.getElementById('resetSettingsBtn').addEventListener('click', function(){
+    currentSettings = Object.assign({}, settingsDefaults);
+    document.getElementById('fontSelect').value = currentSettings.font;
+    document.getElementById('fontSizeRange').value = currentSettings.fontSize;
+    document.getElementById('fontSizeVal').textContent = currentSettings.fontSize;
+    document.getElementById('lineHeightRange').value = currentSettings.lineHeight;
+    document.getElementById('lineHeightVal').textContent = currentSettings.lineHeight;
+    document.getElementById('rateRange').value = currentSettings.rate;
+    document.getElementById('rateVal').textContent = currentSettings.rate.toFixed(1);
+    document.getElementById('voiceEnabledCheck').checked = currentSettings.voiceEnabled;
+    updateVoiceControlsAvailability();
+    applySettings(currentSettings);
+    announce("Οι ρυθμίσεις επαναφέρθηκαν.");
+  });
+  updateVoiceControlsAvailability();
+
+  function populateVoices(){
+    if (!('speechSynthesis' in window)) return;
+    var voices = window.speechSynthesis.getVoices();
+    var select = document.getElementById('voiceSelect');
+    select.innerHTML = "";
+    voices.forEach(function(v, i){
+      var o = el('option', { value: v.voiceURI }, [v.name + ' (' + v.lang + ')']);
+      select.appendChild(o);
+    });
+    select.addEventListener('change', function(e){ currentSettings.voiceURI = e.target.value; });
+    if (voices.length){ currentSettings.voiceURI = voices[0].voiceURI; }
+  }
+  if ('speechSynthesis' in window){
+    populateVoices();
+    window.speechSynthesis.onvoiceschanged = populateVoices;
+  }
+
+  function speakText(text){
+    if (!currentSettings.voiceEnabled) return;
+    if (!('speechSynthesis' in window) || !currentSettings.voiceURI) return;
+    try{
+      window.speechSynthesis.cancel();
+      var utt = new SpeechSynthesisUtterance(text);
+      var voices = window.speechSynthesis.getVoices();
+      var chosen = voices.filter(function(v){ return v.voiceURI === currentSettings.voiceURI; })[0];
+      if (chosen) utt.voice = chosen;
+      utt.rate = currentSettings.rate || 1;
+      window.speechSynthesis.speak(utt);
+    } catch(e){}
+  }
+
+  document.getElementById('testVoiceBtn').addEventListener('click', function(){
+    speakText("Γεια σου! Αυτή είναι η φωνή που θα ακούγεται στο παιχνίδι.");
+  });
+
+  document.getElementById('settingsBtn').addEventListener('click', function(){
+    document.getElementById('settingsOverlay').classList.add('show');
+  });
+
+  document.querySelectorAll('[data-close]').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      document.getElementById(btn.getAttribute('data-close')).classList.remove('show');
+    });
+  });
+  document.querySelectorAll('.modal-overlay, .settings-overlay').forEach(function(overlay){
+    overlay.addEventListener('click', function(e){
+      if (e.target === overlay) overlay.classList.remove('show');
+    });
+    overlay.addEventListener('keydown', function(e){
+      if (e.key === 'Escape') overlay.classList.remove('show');
+    });
+  });
+
+  /* =========================================================
+     ΦΟΝΤΟ
+     ========================================================= */
+  document.getElementById('bgChangeBtn').addEventListener('click', function(){
+    document.getElementById('bgFileInput').click();
+  });
+  document.getElementById('bgFileInput').addEventListener('change', function(e){
+    var file = e.target.files && e.target.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function(ev){
+      document.body.style.backgroundImage =
+        "linear-gradient(rgba(246,239,228,.55), rgba(246,239,228,.55)), url('" + ev.target.result + "')";
+      document.body.style.backgroundSize = "cover";
+      document.body.style.backgroundPosition = "center";
+      announce("Το φόντο άλλαξε.");
+    };
+    reader.readAsDataURL(file);
+  });
+
+  /* =========================================================
+     ΕΝΤΟΠΙΣΜΟΣ IFRAME
+     ========================================================= */
+  try{
+    if (window.self !== window.top){
+      document.getElementById('iframeBanner').classList.add('show');
+    }
+  } catch(e){
+    document.getElementById('iframeBanner').classList.add('show');
+  }
+  document.getElementById('openNewTabBtn').addEventListener('click', function(){
+    window.open(window.location.href, '_blank');
+  });
+
+  /* =========================================================
+     ΕΛΕΓΧΟΣ ΣΥΣΚΕΥΗΣ
+     ========================================================= */
+  function isDesktopPointer(){
+    return window.matchMedia && window.matchMedia('(pointer:fine)').matches && !('ontouchstart' in window);
+  }
+
+  function buildDeviceReport(){
+    var lines = [];
+    lines.push("JavaScript: ενεργή ✅");
+    lines.push("Πλάτος οθόνης: " + window.innerWidth + "px");
+    lines.push("Ύψος οθόνης: " + window.innerHeight + "px");
+    lines.push("Αφή (touch): " + (('ontouchstart' in window) ? "ναι" : "όχι"));
+    lines.push("Τύπος δείκτη: " + (isDesktopPointer() ? "ποντίκι / desktop" : "αφή / κινητό"));
+    lines.push("Μέσα σε iframe: " + ((window.self !== window.top) ? "ναι" : "όχι"));
+    lines.push("Ανάγνωση κειμένου (speechSynthesis): " + (('speechSynthesis' in window) ? "διαθέσιμη" : "μη διαθέσιμη"));
+    lines.push("prefers-reduced-motion: " + ((window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) ? "ναι" : "όχι"));
+    return lines;
+  }
+
+  document.getElementById('deviceCheckBtn').addEventListener('click', function(){
+    var body = document.getElementById('deviceModalBody');
+    body.innerHTML = "";
+    var ul = el('ul', {});
+    buildDeviceReport().forEach(function(line){ ul.appendChild(el('li', {}, [line])); });
+    body.appendChild(ul);
+    document.getElementById('deviceModal').classList.add('show');
+  });
+
+  document.getElementById('deviceInline').textContent =
+    "Συσκευή: " + (isDesktopPointer() ? "υπολογιστής" : "κινητό/τάμπλετ") +
+    " · JavaScript ενεργή ✅";
+
+  /* =========================================================
+     ΤΕΧΝΑΣΜΑ PAUSE/RESUME (μόνο desktop Chrome)
+     ========================================================= */
+  var isChromeDesktop = isDesktopPointer() && /Chrome/.test(navigator.userAgent) && !/Edg|OPR/.test(navigator.userAgent);
+  if (isChromeDesktop){
+    document.addEventListener('visibilitychange', function(){
+      if (document.hidden){
+        if ('speechSynthesis' in window) window.speechSynthesis.pause();
+      } else {
+        if ('speechSynthesis' in window) window.speechSynthesis.resume();
+      }
+    });
+  }
+
+  /* =========================================================
+     ΠΛΟΗΓΗΣΗ ΠΛΗΚΤΡΟΛΟΓΙΟΥ (ορατή εστίαση ήδη μέσω CSS :focus-visible)
+     ========================================================= */
+
+  /* =========================================================
+     ΕΚΚΙΝΗΣΗ
+     ========================================================= */
+  state.questions = QUESTIONS_DATA;
+  state.bricks = buildBricks();
+  renderTower(false);
+  renderScores();
+  renderCard();
+
+})();
+</script>
+</body>
+</html>
